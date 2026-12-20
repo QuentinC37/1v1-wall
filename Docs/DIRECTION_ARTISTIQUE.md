@@ -17,9 +17,9 @@ Ce qui rend le style reconnaissable :
 
 ![Soldats](apercus/soldats.png)
 
-- Proportions cartoon : environ 5 têtes de haut, casque rond, lunettes relevées sur le casque (elles brillent sur la tenue Néon), vrai visage avec yeux, sourcils et bouche. Le bot a les sourcils froncés.
-- Gilet, poches, ceinture, épaulettes, sac à dos avec tapis roulé et petite antenne (on le voit de dos pendant toute la partie).
-- **Contrainte de jeu** : la tête et le corps gardent exactement la taille des zones touchables des règles (`Geo.Silhouette` : tête de 16 cm de rayon, corps de 36 cm de large). Ce qu'on voit par un trou est donc exactement ce qu'on peut toucher. Ne pas grossir la tête ou le buste sans changer les règles.
+- **Proportions héroïques** (demandées par Quentin à partir de références) : environ 7 têtes de haut, petite tête, épaules larges, taille fine, bras musclés, jambes longues, gros gants et grosses bottes. Le soldat a des genoux et des coudes : il tient son arme à deux mains et s'accroupit un genou à terre.
+- Tenue propre au jeu : casque rond avec lunettes relevées (elles brillent sur la tenue Néon), gilet tactique sans manches, brassard orange, poches cargo, petit sac radio dans le dos. Vrai visage avec yeux, sourcils et demi-sourire.
+- **Contrainte de jeu** : les zones touchables des règles (`Geo.Silhouette`) suivent le modèle : tête de 12,5 cm de rayon (centre à 1,50 m debout, 1,025 m accroupi), buste de 44 cm de large debout et 48 cm accroupi. Ce qu'on voit par un trou est donc ce qu'on peut toucher. Si on change le corps (`Art/Models.cs`, `Art/SoldierRig.cs`), il faut changer ces chiffres en même temps.
 - Les couleurs viennent des tenues du vestiaire (`GameData.Suits`), donc toutes les tenues existantes marchent sans rien changer.
 
 ## Les armes et les objets
@@ -61,7 +61,8 @@ Style « cartoon punchy » : attaques sèches, basses rondes, petite réverbéra
 - `Assets/Scripts/View/Art/MeshKit.cs` : un petit constructeur de modèles low-poly (boîtes chanfreinées, cylindres, cônes, sphères lissées), une couleur par sous-maillage.
 - `Assets/Scripts/View/Art/Models.cs` : tous les modèles du jeu (soldat, armes, objets, cadres de murs, décors). **C'est ici qu'on retouche les formes et les couleurs.**
 - `Assets/Scripts/View/Art/ModelSpawn.cs` : transforme un modèle en objet Unity (les modèles répétés sont partagés).
-- `AvatarView.cs` anime le soldat par le code (marche, accroupi, animations de victoire), `Arena.cs` place les murs, objets et décors.
+- `Assets/Scripts/View/Art/SoldierRig.cs` : la pose du soldat, os par os (debout, marche, accroupi).
+- `AvatarView.cs` applique cette pose et les animations de victoire, `Arena.cs` place les murs, objets et décors.
 
 ## Licences
 

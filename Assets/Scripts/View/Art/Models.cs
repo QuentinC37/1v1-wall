@@ -17,89 +17,125 @@ namespace Wall1v1
         static Vector3 V(float x, float y, float z) => new Vector3(x, y, z);
 
         // ---------------- Soldier ----------------
-        // Cartoon proportions: big head, big hands and boots, rounded body. The head and body still match the
-        // hit silhouette of the rules (head radius 0.16 m, body 0.36 m wide).
+        // Heroic cartoon proportions: about 7 heads tall, small head, broad shoulders, narrow waist, long legs,
+        // big gloves and boots. Head and body match the hit silhouette of the rules (Geo.Silhouette).
+        // Each part is modelled around its joint; SoldierRig.cs poses them.
 
-        // Torso, centred, standing size 0.36 x 0.77 x 0.22 (the rig scales it when crouching).
+        // Torso from the waist (origin) up to the shoulders (0.50 m).
         public static MeshKit Torso(SuitDef s)
         {
             var k = new MeshKit();
-            k.Cyl(s.suit, V(0, -.02f, 0), .155f, .18f, .62f, default, 16, false, true, true, .62f);
-            k.Sphere(s.suit, V(0, .29f, 0), V(.18f, .085f, .112f));                          // rounded shoulders
-            k.Box(s.dark, V(0, .07f, .085f), V(.3f, .42f, .07f), default, .03f);            // chest plate
-            k.Box(s.dark, V(0, .09f, -.085f), V(.3f, .44f, .07f), default, .03f);           // back plate
-            for (int i = -1; i <= 1; i++)                                                    // pouches
-                k.Box(Shade(s.dark, .75f), V(i * .095f, -.11f, .128f), V(.082f, .09f, .05f), default, .02f);
-            k.Box(Accent, V(.085f, .2f, .122f), V(.075f, .025f, .012f), default, .006f);    // name tag stripe
-            k.Cyl(Ink, V(0, -.335f, 0), .172f, .172f, .08f, default, 16, false, true, true, .66f); // belt
-            k.Box(Accent, V(0, -.335f, .115f), V(.07f, .05f, .02f), default, .012f);        // buckle
-            k.Sphere(s.dark, V(-.165f, .29f, 0), V(.075f, .06f, .1f), V(0, 0, 25), 12, 8, true); // shoulder pads
-            k.Sphere(s.dark, V(.165f, .29f, 0), V(.075f, .06f, .1f), V(0, 0, -25), 12, 8, true);
-            k.Sphere(s.visor, V(-.2f, .25f, 0), V(.008f, .03f, .03f), default, 8, 6, false, s.glow); // team patch
-            // backpack with a rolled mat and a short radio antenna
-            k.Box(Shade(s.pants, 1.25f), V(0, .06f, -.165f), V(.26f, .32f, .11f), default, .05f);
-            k.Box(Shade(s.pants, .95f), V(0, -.04f, -.225f), V(.19f, .11f, .04f), default, .015f);
-            k.Cyl(s.helmet, V(0, .255f, -.16f), .055f, .055f, .25f, V(0, 0, 90));
-            k.Box(Ink, V(.09f, .27f, -.2f), V(.014f, .16f, .014f));
-            k.Sphere(Accent, V(.09f, .355f, -.2f), V(.018f, .018f, .018f), default, 8, 6);
+            var shirt = Mix(s.suit, Color.white, .12f);
+            k.Cyl(shirt, V(0, .12f, 0), .135f, .175f, .24f, default, 16, false, true, true, .7f);       // belly
+            k.Cyl(shirt, V(0, .32f, 0), .175f, .2f, .18f, default, 16, false, true, true, .64f);        // chest
+            k.Sphere(shirt, V(0, .41f, 0), V(.2f, .09f, .13f));                                         // traps
+            k.Sphere(s.suit, V(-.205f, .4f, 0), V(.07f, .07f, .078f));                                // deltoids (sleeves)
+            k.Sphere(s.suit, V(.205f, .4f, 0), V(.07f, .07f, .078f));
+            k.Cyl(s.skin, V(0, .5f, .0f), .055f, .05f, .08f);                                           // neck
+            // sleeveless tactical vest
+            k.Cyl(s.suit, V(0, .27f, 0), .165f, .2f, .3f, default, 16, false, false, true, .68f);
+            k.Box(s.dark, V(0, .28f, .13f), V(.27f, .15f, .06f), default, .022f);                       // chest rig
+            for (int i = -1; i <= 1; i++) k.Box(Shade(s.dark, .75f), V(i * .085f, .26f, .165f), V(.07f, .09f, .035f), default, .012f);
+            k.Box(Accent, V(.09f, .325f, .165f), V(.06f, .015f, .01f));
+            foreach (int e in new[] { -1, 1 })                                                          // shoulder straps
+            {
+                k.Box(s.dark, V(e * .1f, .4f, .085f), V(.05f, .14f, .03f), V(-25, 0, 0), .008f);
+                k.Box(s.dark, V(e * .1f, .4f, -.085f), V(.05f, .14f, .03f), V(25, 0, 0), .008f);
+                k.Box(Ink, V(e * .1f, .455f, 0), V(.055f, .02f, .17f), default, .006f);
+            }
+            k.Box(s.visor, V(-.25f, .4f, 0), V(.012f, .04f, .05f), V(0, 0, 18), 0, s.glow);           // team patch
+            k.Box(Shade(s.dark, .9f), V(0, .25f, -.125f), V(.26f, .26f, .05f), default, .02f);          // back plate
+            k.Box(Shade(s.pants, 1.2f), V(0, .22f, -.17f), V(.2f, .22f, .08f), default, .03f);          // small pack
+            k.Box(Ink, V(.07f, .35f, -.19f), V(.012f, .14f, .012f));                                    // radio antenna
+            k.Sphere(Accent, V(.07f, .425f, -.19f), V(.016f, .016f, .016f), default, 8, 6);
+            k.Cyl(Ink, V(0, .015f, 0), .145f, .145f, .06f, default, 16, false, true, true, .72f);      // belt
+            k.Box(Accent, V(0, .015f, .1f), V(.06f, .045f, .02f), default, .01f);                       // buckle
+            k.Box(Shade(s.dark, .8f), V(.13f, .0f, .04f), V(.05f, .07f, .06f), V(0, -25, 0), .012f);    // belt pouch
             return k;
         }
 
-        // Head + helmet, centred on the head (hit radius 0.16 m). A real cartoon face: eyes, brows, smile;
-        // goggles pushed up on the helmet (they glow on neon outfits).
+        // Pelvis around the hip joints.
+        public static MeshKit Pelvis(SuitDef s)
+        {
+            var k = new MeshKit();
+            k.Cyl(s.pants, V(0, .02f, 0), .14f, .14f, .14f, default, 14, false, true, true, .72f);
+            k.Sphere(s.pants, V(0, -.05f, 0), V(.14f, .06f, .1f));
+            return k;
+        }
+
+        // Head, centred on the head (hit radius 0.12 m): a real cartoon face, helmet with goggles up.
         public static MeshKit Head(SuitDef s)
         {
             var k = new MeshKit();
-            k.Sphere(s.skin, V(0, -.012f, 0), V(.124f, .138f, .128f));
-            k.Cyl(s.skin, V(0, -.155f, -.01f), .06f, .065f, .08f);
-            k.Sphere(s.skin, V(-.124f, -.02f, 0), V(.022f, .036f, .028f), default, 8, 6);  // ears
-            k.Sphere(s.skin, V(.124f, -.02f, 0), V(.022f, .036f, .028f), default, 8, 6);
-            k.Sphere(Shade(s.skin, .95f), V(0, -.04f, .126f), V(.024f, .022f, .02f), default, 8, 6); // nose
+            k.Sphere(s.skin, V(0, -.01f, 0), V(.098f, .118f, .108f));
+            k.Sphere(s.skin, V(0, -.07f, .03f), V(.08f, .055f, .08f));                       // strong jaw
+            k.Sphere(s.skin, V(-.097f, -.015f, 0), V(.018f, .03f, .022f), default, 8, 6);    // ears
+            k.Sphere(s.skin, V(.097f, -.015f, 0), V(.018f, .03f, .022f), default, 8, 6);
+            k.Sphere(Shade(s.skin, .95f), V(0, -.025f, .105f), V(.018f, .026f, .02f), default, 8, 6); // nose
             foreach (int e in new[] { -1, 1 })
             {
-                k.Sphere(Color.white, V(e * .046f, .0f, .108f), V(.03f, .036f, .022f), default, 10, 8);
-                k.Sphere(Ink, V(e * .044f, -.002f, .126f), V(.016f, .02f, .008f), default, 8, 6);
-                k.Sphere(Color.white, V(e * .044f + .006f, .008f, .133f), V(.005f, .005f, .003f), default, 6, 4, false, true);
-                k.Box(Shade(s.helmet, .55f), V(e * .05f, .046f, .118f), V(.05f, .013f, .02f), V(0, 0, e * -14), .005f); // brows
+                k.Sphere(Color.white, V(e * .036f, .012f, .088f), V(.022f, .016f, .014f), default, 10, 8);
+                k.Sphere(MeshKit.Hex("#3a2a1f"), V(e * .034f, .011f, .1f), V(.011f, .012f, .006f), default, 8, 6);
+                k.Box(Shade(s.helmet, .5f), V(e * .038f, .036f, .097f), V(.04f, .011f, .016f), V(0, 0, e * -10), .004f); // brows
             }
-            k.Box(Shade(s.skin, .55f), V(0, -.083f, .113f), V(.045f, .011f, .02f), V(0, 0, 4), .004f);        // mouth
-            k.Sphere(s.helmet, V(0, .035f, -.006f), V(.152f, .14f, .16f), default, 16, 10, true);
-            k.Cyl(Shade(s.helmet, .82f), V(0, .038f, .004f), .162f, .158f, .03f, default, 18, false, true, true, 1.04f); // brim
-            k.Cyl(Ink, V(0, .098f, -.004f), .142f, .135f, .03f, default, 18, false, false);  // goggle strap
+            k.Box(Shade(s.skin, .6f), V(.008f, -.068f, .1f), V(.04f, .008f, .014f), V(0, 0, 6), .003f); // half smile
+            k.Sphere(s.helmet, V(0, .025f, -.006f), V(.122f, .115f, .13f), default, 16, 10, true);
+            k.Cyl(Shade(s.helmet, .82f), V(0, .03f, .004f), .13f, .126f, .024f, default, 18, false, true, true, 1.05f); // brim
+            k.Cyl(Ink, V(0, .08f, -.004f), .113f, .106f, .024f, default, 18, false, false);   // goggle strap
             foreach (int e in new[] { -1, 1 })
             {
-                k.Sphere(Ink, V(e * .05f, .11f, .128f), V(.046f, .036f, .022f), V(-20, 0, 0), 12, 8);
-                k.Sphere(s.visor, V(e * .05f, .112f, .138f), V(.037f, .028f, .018f), V(-20, 0, 0), 12, 8, false, s.glow);
+                k.Sphere(Ink, V(e * .04f, .098f, .098f), V(.036f, .028f, .018f), V(-25, 0, 0), 12, 8);
+                k.Sphere(s.visor, V(e * .04f, .1f, .106f), V(.029f, .022f, .014f), V(-25, 0, 0), 12, 8, false, s.glow);
             }
-            k.Box(s.suit, V(0, .168f, -.02f), V(.045f, .022f, .2f), V(-10, 0, 0), .009f);   // crest stripe
+            k.Box(s.suit, V(0, .137f, -.02f), V(.035f, .018f, .16f), V(-10, 0, 0), .007f);   // crest stripe
             return k;
         }
 
-        // Arm hanging from the shoulder pivot, with a big cartoon glove.
-        public static MeshKit Arm(SuitDef s)
+        // Upper arm from the shoulder (0.27 m): sleeve then bare, muscular arm with an armband.
+        public static MeshKit UpperArm(SuitDef s)
         {
             var k = new MeshKit();
-            k.Cyl(s.suit, V(0, -.08f, .04f), .044f, .05f, .16f);
-            k.Sphere(s.dark, V(0, -.155f, .055f), V(.048f, .04f, .048f), default, 10, 6);   // elbow pad
-            k.Cyl(Shade(s.suit, .9f), V(0, -.2f, .075f), .042f, .046f, .1f);
-            k.Sphere(Ink, V(0, -.262f, .1f), V(.052f, .05f, .056f), default, 12, 8);        // glove
-            k.Sphere(Ink, V(.04f, -.245f, .13f), V(.02f, .028f, .02f), default, 8, 6);      // thumb
-            k.Cyl(Ink2, V(0, -.232f, .093f), .05f, .05f, .03f);                              // cuff
+            k.Cyl(s.suit, V(0, -.04f, 0), .058f, .066f, .09f);
+            k.Cyl(s.skin, V(0, -.16f, 0), .044f, .056f, .2f);
+            k.Sphere(s.skin, V(0, -.14f, .015f), V(.05f, .07f, .05f));                         // biceps
+            k.Cyl(Accent, V(0, -.11f, 0), .058f, .058f, .03f);                                 // armband
+            k.Sphere(s.skin, V(0, -.265f, 0), V(.043f, .043f, .043f), default, 10, 6);         // elbow
             return k;
         }
 
-        // Leg hanging from the hip pivot (0.58 m), with a chunky boot.
-        public static MeshKit Leg(SuitDef s)
+        // Forearm from the elbow (0.25 m) with a wristband and a big glove.
+        public static MeshKit Forearm(SuitDef s)
         {
             var k = new MeshKit();
-            k.Cyl(s.pants, V(0, -.15f, 0), .056f, .068f, .3f, default, 12, false, true, true, .95f);
-            k.Cyl(s.pants, V(0, -.39f, 0), .05f, .057f, .2f);
-            k.Sphere(Shade(s.dark, .9f), V(0, -.29f, .05f), V(.052f, .055f, .035f), default, 10, 6); // knee pad
-            k.Box(Shade(s.pants, .8f), V(.066f, -.16f, .005f), V(.03f, .085f, .075f), default, .012f); // thigh pocket
-            k.Box(Ink, V(0, -.525f, .03f), V(.14f, .1f, .22f), default, .04f);              // boot
-            k.Sphere(Ink, V(0, -.535f, .13f), V(.07f, .055f, .06f), default, 10, 6);        // round toe
-            k.Box(Sole, V(0, -.572f, .045f), V(.15f, .025f, .27f), default, .01f);
-            k.Box(Accent, V(0, -.49f, -.083f), V(.06f, .03f, .01f), default, .004f);         // heel tab
+            k.Cyl(s.skin, V(0, -.1f, 0), .034f, .046f, .2f);
+            k.Cyl(s.dark, V(0, -.19f, 0), .042f, .04f, .05f);                                  // wristband
+            k.Box(Ink, V(0, -.25f, .008f), V(.065f, .085f, .05f), default, .022f);             // glove
+            k.Sphere(Ink, V(.032f, -.235f, .03f), V(.018f, .03f, .018f), V(0, 0, -20), 8, 6); // thumb
+            return k;
+        }
+
+        // Thigh from the hip joint (0.40 m).
+        public static MeshKit Thigh(SuitDef s)
+        {
+            var k = new MeshKit();
+            k.Cyl(s.pants, V(0, -.19f, 0), .07f, .095f, .4f, default, 14, false, true, true, .95f);
+            k.Box(Shade(s.pants, .8f), V(.09f, -.2f, .01f), V(.035f, .1f, .085f), default, .014f);   // cargo pocket
+            k.Box(Accent, V(.108f, -.18f, .01f), V(.004f, .012f, .04f));
+            k.Cyl(s.dark, V(0, -.31f, 0), .08f, .08f, .025f);                                       // leg strap
+            return k;
+        }
+
+        // Shin and boot from the knee (0.44 m to the ground).
+        public static MeshKit Shin(SuitDef s)
+        {
+            var k = new MeshKit();
+            k.Cyl(s.pants, V(0, -.15f, 0), .06f, .072f, .3f);
+            k.Sphere(Shade(s.dark, .95f), V(0, -.02f, .05f), V(.055f, .06f, .035f), default, 10, 6); // knee pad
+            k.Cyl(Ink, V(0, -.3f, 0), .066f, .062f, .07f);                                           // boot shaft
+            k.Box(Ink, V(0, -.385f, .035f), V(.12f, .1f, .21f), default, .04f);                       // boot
+            k.Sphere(Ink, V(0, -.39f, .13f), V(.062f, .05f, .055f), default, 10, 6);                  // round toe
+            k.Box(Sole, V(0, -.43f, .045f), V(.13f, .022f, .25f), default, .008f);
+            k.Box(Accent, V(0, -.34f, -.072f), V(.05f, .03f, .01f), default, .004f);                  // heel tab
             return k;
         }
 

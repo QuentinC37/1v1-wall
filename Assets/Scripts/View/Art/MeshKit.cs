@@ -205,5 +205,18 @@ namespace Wall1v1
             float yaw = Mathf.Atan2(d.x, d.z) * Mathf.Rad2Deg;
             return Box(c, (a + b) / 2, new Vector3(thick, len, thick), new Vector3(pitch, yaw, 0), 0, glow);
         }
+
+        // Copies another model into this one, moved and turned (used to bake posed soldiers for previews).
+        public MeshKit Append(MeshKit o, Vector3 pos, Rot r)
+        {
+            foreach (var src in o.parts)
+            {
+                var p = P(src.col, src.glow); int b = p.v.Count;
+                foreach (var v in src.v) p.v.Add(pos + r * v);
+                foreach (var n in src.n) p.n.Add(r * n);
+                foreach (var t in src.t) p.t.Add(b + t);
+            }
+            return this;
+        }
     }
 }

@@ -1,4 +1,4 @@
-// The cartoon soldier (models in Art/Models.cs), animated by code. Its sizes match the hit silhouettes of the
+// The cartoon soldier (models in Art/Models.cs, pose in Art/SoldierRig.cs), animated by code. Its sizes match the hit silhouettes of the
 // rules (Geo.Silhouette), so what you see through a hole is exactly what can be hit.
 using System.Collections.Generic;
 using UnityEngine;
@@ -8,8 +8,10 @@ namespace Wall1v1
     public class AvatarView : MonoBehaviour
     {
         public const float U = Arena.U;
-        const float TorsoW = .36f, TorsoH = .77f, WeaponScale = 1.25f; // native size of the torso model (Art.Torso)
-        Transform torso, chest, head, armL, armR, gun, legL, legR, hips;
+        const float WeaponScale = 1.25f;
+        readonly Transform[] bones = new Transform[(int)Bone.Count];
+        readonly Vector3[] bonePos = new Vector3[(int)Bone.Count], boneRot = new Vector3[(int)Bone.Count];
+        Transform gun;
         readonly List<Renderer> rends = new List<Renderer>();
         readonly List<Color[]> baseCols = new List<Color[]>();
         MaterialPropertyBlock mpb;
@@ -18,9 +20,9 @@ namespace Wall1v1
         float winT;
         Color gunCol; string weaponId;
 
-        Transform Part(MeshKit model, string name, Transform parent, Vector3 pos)
+        Transform Part(MeshKit model, string name, Bone bone)
         {
-            var r = model.Spawn(parent, name, pos);
+            var r = model.Spawn(bones[(int)bone], name);
             rends.Add(r);
             var cols = new Color[model.parts.Count];
             for (int i = 0; i < cols.Length; i++) cols[i] = model.parts[i].glow ? Color.clear : model.parts[i].col;
@@ -43,17 +45,20 @@ namespace Wall1v1
         {
             mpb = new MaterialPropertyBlock();
             gunCol = gc;
-            hips = new GameObject("Hips").transform; hips.SetParent(transform, false);
-            legL = Part(Art.Leg(s), "LegL", hips, new Vector3(-.065f, 0, 0));
-            legR = Part(Art.Leg(s), "LegR", hips, new Vector3(.065f, 0, 0));
-
-            torso = new GameObject("Torso").transform; torso.SetParent(transform, false);
-            chest = Part(Art.Torso(s), "Chest", torso, Vector3.zero);
-            armL = Part(Art.Arm(s), "ArmL", torso, Vector3.zero);
-            armR = Part(Art.Arm(s), "ArmR", torso, Vector3.zero);
+            for (int i = 0; i < bones.Length; i++) bones[i] = new GameObject(((Bone)i).ToString()).transform;
+            for (int i = 0; i < bones.Length; i++)
+            {
+                var par = SoldierRig.Parent[i];
+                bones[i].SetParent(par == Bone.Count ? transform : bones[(int)par], false);
+            }
+            Part(Art.Pelvis(s), "Pelvis", Bone.Hips);
+            Part(Art.Thigh(s), "ThighL", Bone.ThighL); Part(Art.Shin(s), "ShinL", Bone.ShinL);
+            Part(Art.Thigh(s), "ThighR", Bone.ThighR); Part(Art.Shin(s), "ShinR", Bone.ShinR);
+            Part(Art.Torso(s), "Torso", Bone.Torso);
+            Part(Art.UpperArm(s), "ArmL", Bone.ArmL); Part(Art.Forearm(s), "ForeL", Bone.ForeL);
+            Part(Art.UpperArm(s), "ArmR", Bone.ArmR); Part(Art.Forearm(s), "ForeR", Bone.ForeR);
+            Part(Art.Head(s), "Head", Bone.Head);
             SetWeapon("falcon");
-
-            head = Part(Art.Head(s), "Head", transform, Vector3.zero);
             Pose(0, 0, 0);
         }
 
@@ -69,7 +74,7 @@ namespace Wall1v1
                 Destroy(gun.GetComponent<MeshFilter>().sharedMesh);
                 Destroy(gun.gameObject);
             }
-            gun = Part(Art.Weapon(id, gunCol), "Weapon_" + id, torso, Vector3.zero);
+            gun = Part(Art.Weapon(id, gunCol), "Weapon_" + id, Bone.Weapon);
             gun.localScale = Vector3.one * WeaponScale;
             hurtShown = -1;
         }
@@ -82,22 +87,12 @@ namespace Wall1v1
         // c: 0 standing .. 1 crouched. walk: phase of the walk cycle.
         void Pose(float c, float walk, float bob)
         {
-            float headY = Mathf.Lerp(3.0f, 1.95f, c) * U;
-            float tTop = Mathf.Lerp(2.64f, 1.60f, c) * U, tBot = Mathf.Lerp(1.10f, .58f, c) * U;
-            float tW = Mathf.Lerp(.72f, .84f, c) * U;
-            head.localPosition = new Vector3(0, headY - bob, 0);
-            torso.localPosition = new Vector3(0, (tTop + tBot) / 2 - bob, 0);
-            chest.localScale = new Vector3(tW / TorsoW, (tTop - tBot) / TorsoH, 1);
-            chest.localRotation = Quaternion.Euler(c * 14, 0, 0); // hunch forward when crouching
-            float armY = (tTop - tBot) / 2 - .02f;
-            armL.localPosition = new Vector3(-tW / 2 - .04f, armY, 0); armR.localPosition = new Vector3(tW / 2 + .04f, armY, 0);
-            armL.localRotation = Quaternion.Euler(-55, 0, 0); armR.localRotation = Quaternion.Euler(-40, 0, 0);
-            gun.localPosition = new Vector3(.04f, armY - .2f, .22f);
-            hips.localPosition = new Vector3(0, Mathf.Lerp(.58f, .3f, c) - bob, 0);
-            float sw = Mathf.Sin(walk) * 25 * (1 - c);
-            legL.localRotation = Quaternion.Euler(sw - 70 * c, 0, 0);
-            legR.localRotation = Quaternion.Euler(-sw - 20 * c, 0, 0);
-            legL.localScale = legR.localScale = new Vector3(1, Mathf.Lerp(1, .6f, c), 1);
+            SoldierRig.Pose(c, walk, bob, bonePos, boneRot);
+            for (int i = 0; i < bones.Length; i++)
+            {
+                bones[i].localPosition = bonePos[i];
+                bones[i].localRotation = Quaternion.Euler(boneRot[i]);
+            }
         }
 
         public void Sync(float x, float z, bool crouch, float walk, float hurt, float dt)
