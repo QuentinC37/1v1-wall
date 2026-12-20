@@ -658,7 +658,8 @@ namespace Wall1v1
             if (res.dmg > 0) { tgt.hurt = 1; view.FloatText(!byMe, "−" + res.dmg, head ? new Color(1f, .82f, .4f) : new Color(1f, .42f, .37f), x, y - .3f); }
             if (res.absorbed) view.FloatText(!byMe, "Absorbé", Color.white, x, y - .3f);
             view.Shot(info);
-            view.Sfx(A.cls == AmmoClass.Explosive ? "boom" : A.cls == AmmoClass.Pellet ? "pellet" : "shot");
+            view.Sfx("shot_" + A.weapon);
+            view.Sfx(A.cls == AmmoClass.Explosive ? "boom" : "impact");
             if (res.dmg > 0) view.Sfx("hit");
             view.WallsChanged();
             return info;

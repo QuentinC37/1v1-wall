@@ -1,5 +1,5 @@
-// A low-poly soldier built from primitives. Its sizes match the hit silhouettes of the rules (Geo.Silhouette),
-// so what you see through a hole is exactly what can be hit.
+// The cartoon soldier (models in Art/Models.cs), animated by code. Its sizes match the hit silhouettes of the
+// rules (Geo.Silhouette), so what you see through a hole is exactly what can be hit.
 using System.Collections.Generic;
 using UnityEngine;
 
@@ -8,24 +8,24 @@ namespace Wall1v1
     public class AvatarView : MonoBehaviour
     {
         public const float U = Arena.U;
-        Transform torso, chest, head, helmet, visor, armL, armR, gun, legL, legR, hips;
+        const float TorsoW = .36f, TorsoH = .77f, WeaponScale = 1.25f; // native size of the torso model (Art.Torso)
+        Transform torso, chest, head, armL, armR, gun, legL, legR, hips;
         readonly List<Renderer> rends = new List<Renderer>();
-        readonly List<Color> baseCols = new List<Color>();
+        readonly List<Color[]> baseCols = new List<Color[]>();
         MaterialPropertyBlock mpb;
         float crouchK, hurtShown = -1;
         public string winAnim;
         float winT;
+        Color gunCol; string weaponId;
 
-        static Transform Part(PrimitiveType t, Transform parent, Color c, Vector3 pos, Vector3 scale, AvatarView owner)
+        Transform Part(MeshKit model, string name, Transform parent, Vector3 pos)
         {
-            var go = GameObject.CreatePrimitive(t);
-            var col = go.GetComponent<Collider>(); if (col != null) Destroy(col);
-            go.transform.SetParent(parent, false);
-            go.transform.localPosition = pos; go.transform.localScale = scale;
-            var r = go.GetComponent<Renderer>(); r.sharedMaterial = Mats.Lit(c);
-            r.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.On;
-            owner.rends.Add(r); owner.baseCols.Add(c);
-            return go.transform;
+            var r = model.Spawn(parent, name, pos);
+            rends.Add(r);
+            var cols = new Color[model.parts.Count];
+            for (int i = 0; i < cols.Length; i++) cols[i] = model.parts[i].glow ? Color.clear : model.parts[i].col;
+            baseCols.Add(cols);
+            return r.transform;
         }
 
         public static AvatarView Create(Transform parent, SuitDef s, Color gunCol, bool facingCamera)
@@ -39,38 +39,44 @@ namespace Wall1v1
             return av;
         }
 
-        void Build(SuitDef s, Color gunCol)
+        void Build(SuitDef s, Color gc)
         {
             mpb = new MaterialPropertyBlock();
+            gunCol = gc;
             hips = new GameObject("Hips").transform; hips.SetParent(transform, false);
-            legL = new GameObject("LegL").transform; legL.SetParent(hips, false); legL.localPosition = new Vector3(-.065f, 0, 0);
-            legR = new GameObject("LegR").transform; legR.SetParent(hips, false); legR.localPosition = new Vector3(.065f, 0, 0);
-            Part(PrimitiveType.Cube, legL, s.pants, new Vector3(0, -.29f, 0), new Vector3(.11f, .58f, .13f), this);
-            Part(PrimitiveType.Cube, legL, Pal.C("#16181f"), new Vector3(0, -.57f, .03f), new Vector3(.13f, .07f, .2f), this);
-            Part(PrimitiveType.Cube, legR, s.pants, new Vector3(0, -.29f, 0), new Vector3(.11f, .58f, .13f), this);
-            Part(PrimitiveType.Cube, legR, Pal.C("#16181f"), new Vector3(0, -.57f, .03f), new Vector3(.13f, .07f, .2f), this);
+            legL = Part(Art.Leg(s), "LegL", hips, new Vector3(-.065f, 0, 0));
+            legR = Part(Art.Leg(s), "LegR", hips, new Vector3(.065f, 0, 0));
 
             torso = new GameObject("Torso").transform; torso.SetParent(transform, false);
-            chest = Part(PrimitiveType.Cube, torso, s.suit, Vector3.zero, Vector3.one, this);
-            // vest plate on the back (seen from the camera) and chest plate on the front
-            Part(PrimitiveType.Cube, chest, s.dark, new Vector3(0, .1f, .52f), new Vector3(.8f, .45f, .08f), this);
-            Part(PrimitiveType.Cube, chest, s.dark, new Vector3(0, .05f, -.52f), new Vector3(.75f, .7f, .08f), this);
-            Part(PrimitiveType.Cube, chest, Pal.C("#20232c"), new Vector3(0, -.46f, 0), new Vector3(1.02f, .1f, 1.02f), this);
+            chest = Part(Art.Torso(s), "Chest", torso, Vector3.zero);
+            armL = Part(Art.Arm(s), "ArmL", torso, Vector3.zero);
+            armR = Part(Art.Arm(s), "ArmR", torso, Vector3.zero);
+            SetWeapon("falcon");
 
-            armL = new GameObject("ArmL").transform; armL.SetParent(torso, false);
-            armR = new GameObject("ArmR").transform; armR.SetParent(torso, false);
-            Part(PrimitiveType.Cube, armL, s.suit, new Vector3(0, -.12f, .06f), new Vector3(.085f, .26f, .09f), this);
-            Part(PrimitiveType.Sphere, armL, s.skin, new Vector3(0, -.25f, .12f), Vector3.one * .07f, this);
-            Part(PrimitiveType.Cube, armR, s.suit, new Vector3(0, -.12f, .06f), new Vector3(.085f, .26f, .09f), this);
-            Part(PrimitiveType.Sphere, armR, s.skin, new Vector3(0, -.25f, .12f), Vector3.one * .07f, this);
-            gun = Part(PrimitiveType.Cube, torso, gunCol, new Vector3(.05f, -.1f, .2f), new Vector3(.05f, .06f, .5f), this);
-
-            head = new GameObject("Head").transform; head.SetParent(transform, false);
-            Part(PrimitiveType.Sphere, head, s.skin, Vector3.zero, Vector3.one * (.32f * U * 2 * .92f), this);
-            helmet = Part(PrimitiveType.Sphere, head, s.helmet, new Vector3(0, .035f, -.005f), new Vector3(.32f, .26f, .33f), this);
-            visor = Part(PrimitiveType.Cube, head, s.visor, new Vector3(0, .005f, .135f), new Vector3(.22f, .06f, .06f), this);
-            if (s.glow) visor.GetComponent<Renderer>().sharedMaterial = Mats.Unlit(s.visor);
+            head = Part(Art.Head(s), "Head", transform, Vector3.zero);
             Pose(0, 0, 0);
+        }
+
+        // Shows the weapon the soldier is using (falcon, hail, ram, pistol, bow).
+        public void SetWeapon(string id)
+        {
+            if (string.IsNullOrEmpty(id) || id == weaponId) return;
+            weaponId = id;
+            if (gun != null)
+            {
+                int i = rends.IndexOf(gun.GetComponent<Renderer>());
+                if (i >= 0) { rends.RemoveAt(i); baseCols.RemoveAt(i); }
+                Destroy(gun.GetComponent<MeshFilter>().sharedMesh);
+                Destroy(gun.gameObject);
+            }
+            gun = Part(Art.Weapon(id, gunCol), "Weapon_" + id, torso, Vector3.zero);
+            gun.localScale = Vector3.one * WeaponScale;
+            hurtShown = -1;
+        }
+
+        void OnDestroy()
+        {
+            foreach (var r in rends) if (r != null) { var mf = r.GetComponent<MeshFilter>(); if (mf != null) Destroy(mf.sharedMesh); }
         }
 
         // c: 0 standing .. 1 crouched. walk: phase of the walk cycle.
@@ -81,7 +87,8 @@ namespace Wall1v1
             float tW = Mathf.Lerp(.72f, .84f, c) * U;
             head.localPosition = new Vector3(0, headY - bob, 0);
             torso.localPosition = new Vector3(0, (tTop + tBot) / 2 - bob, 0);
-            chest.localScale = new Vector3(tW, tTop - tBot, .22f);
+            chest.localScale = new Vector3(tW / TorsoW, (tTop - tBot) / TorsoH, 1);
+            chest.localRotation = Quaternion.Euler(c * 14, 0, 0); // hunch forward when crouching
             float armY = (tTop - tBot) / 2 - .02f;
             armL.localPosition = new Vector3(-tW / 2 - .04f, armY, 0); armR.localPosition = new Vector3(tW / 2 + .04f, armY, 0);
             armL.localRotation = Quaternion.Euler(-55, 0, 0); armR.localRotation = Quaternion.Euler(-40, 0, 0);
@@ -114,15 +121,18 @@ namespace Wall1v1
 
         public float FacingY;
 
+        // Red flash when hit (glowing parts keep their colour).
         void Tint(float hurt)
         {
             for (int i = 0; i < rends.Count; i++)
-            {
-                var c = Color.Lerp(baseCols[i], new Color(1, .16f, .12f), hurt * .6f);
-                rends[i].GetPropertyBlock(mpb);
-                mpb.SetColor("_BaseColor", c); mpb.SetColor("_Color", c);
-                rends[i].SetPropertyBlock(mpb);
-            }
+                for (int m = 0; m < baseCols[i].Length; m++)
+                {
+                    if (baseCols[i][m].a == 0) continue;
+                    var c = Color.Lerp(baseCols[i][m], new Color(1, .16f, .12f), hurt * .6f);
+                    mpb.Clear();
+                    mpb.SetColor("_BaseColor", c); mpb.SetColor("_Color", c);
+                    rends[i].SetPropertyBlock(mpb, m);
+                }
         }
 
         public void SetAlpha(bool visible) { foreach (var r in rends) r.enabled = visible; }
