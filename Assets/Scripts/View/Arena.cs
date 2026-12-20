@@ -38,7 +38,11 @@ namespace Wall1v1
         class WallObj
         {
             public Texture2D front, back; public Transform root;
-            public void Destroy() { if (root != null) Object.Destroy(root.gameObject); Object.Destroy(front); Object.Destroy(back); }
+            public void Destroy()
+            {
+                if (root != null) Object.Destroy(root.gameObject);
+                Object.Destroy(front); Object.Destroy(back);
+            }
         }
 
         public void Init(Duel d, Camera c)
@@ -73,7 +77,11 @@ namespace Wall1v1
         {
             if (builtLevel == lvl.id) return;
             builtLevel = lvl.id;
-            if (levelRoot != null) Destroy(levelRoot.gameObject);
+            if (levelRoot != null)
+            {
+                foreach (var mf in levelRoot.GetComponentsInChildren<MeshFilter>()) if (mf.sharedMesh != null && mf.sharedMesh.name == "Decor") Destroy(mf.sharedMesh);
+                Destroy(levelRoot.gameObject);
+            }
             levelRoot = new GameObject("Level").transform; levelRoot.SetParent(world, false);
             cam.clearFlags = CameraClearFlags.SolidColor; cam.backgroundColor = lvl.skyBottom;
             RenderSettings.ambientMode = UnityEngine.Rendering.AmbientMode.Trilight;
@@ -108,54 +116,53 @@ namespace Wall1v1
             ground.localRotation = Quaternion.Euler(90, 0, 0);
             ground.GetComponent<Renderer>().shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
 
-            var r = new System.Random(lvl.id.GetHashCode());
+            // Decor: every prop of the level is merged into one mesh (Art/Models.cs).
+            var r = new System.Random(lvl.id.Length * 7919 + lvl.deco.Length);
             float Rf(float a, float b) => a + (float)r.NextDouble() * (b - a);
+            var k = new MeshKit();
             if (lvl.deco == "crane")
             {
                 Sphere(levelRoot, Mats.Unlit(new Color(1f, .94f, .78f)), new Vector3(9, 9, 40), 4f);
-                var steel = Mats.Lit(Pal.C("#4a2f2c"));
-                Box(levelRoot, steel, new Vector3(-6, 6, 24), new Vector3(.5f, 12, .5f));
-                Box(levelRoot, steel, new Vector3(-1, 12, 24), new Vector3(12, .4f, .4f));
-                Box(levelRoot, steel, new Vector3(3, 10.5f, 24), new Vector3(.06f, 3, .06f));
-                for (int i = 0; i < 7; i++) Box(levelRoot, Mats.Lit(Pal.C("#7a5a4c")), new Vector3(Rf(-16, 16), 0, Rf(18, 30)), new Vector3(Rf(2, 5), Rf(3, 8), Rf(2, 4)), true);
+                Art.Crane(k, new Vector3(-7, 0, 25), 12, 14, MeshKit.Hex("#f2b233"));
+                Art.Frame(k, new Vector3(9, 0, 27), -12, 3, Art.Concrete);
+                Art.Frame(k, new Vector3(-15, 0, 32), 15, 2, Art.Mix(Art.Concrete, Color.white, .2f));
+                Art.Pipe(k, new Vector3(4.5f, 0, 15), 20); Art.Pipe(k, new Vector3(5.6f, 0, 16.4f), 35);
+                Art.Pallet(k, new Vector3(-4.5f, 0, 14.5f), 10, 3); Art.Pallet(k, new Vector3(-6, 0, 16), -25, 2);
+                for (int i = 0; i < 5; i++) Art.Cone(k, new Vector3(Rf(-5.5f, 5.5f), 0, Rf(11.5f, 14)));
+                Art.Barriers(k, -1, EN_Z + 1, Art.Concrete, Art.Accent);
             }
             else if (lvl.deco == "containers")
             {
-                var cols = new[] { "#b5452f", "#2f6d9e", "#d39b2a", "#3f8a5a", "#7a4b9a" };
-                for (int row = 0; row < 3; row++) for (int i = 0; i < 7; i++)
-                        Box(levelRoot, Mats.Lit(Pal.C(cols[r.Next(5)])), new Vector3(-13 + i * 4.2f + Rf(-.4f, .4f), 0 + row * 1.3f, 17 + Rf(0, 2)), new Vector3(3.9f, 1.25f, 1.6f), true);
-                var crane = Mats.Lit(Pal.C("#1c2630"));
-                Box(levelRoot, crane, new Vector3(7, 7, 22), new Vector3(.5f, 14, .5f));
-                Box(levelRoot, crane, new Vector3(2, 14, 22), new Vector3(11, .5f, .5f));
+                var cols = new[] { "#e0533a", "#2f7fd1", "#f2b233", "#3fae6a", "#8f5bd6" };
+                for (int row = 0; row < 3; row++)
+                    for (int i = 0; i < 7; i++)
+                        if (row == 0 || r.NextDouble() < .7)
+                            Art.Container(k, new Vector3(-13 + i * 4.2f + Rf(-.4f, .4f), row * 1.27f, 17 + Rf(0, 2)), Rf(-3, 3), MeshKit.Hex(cols[r.Next(cols.Length)]));
+                Art.Gantry(k, new Vector3(6, 0, 23), 11, 9, MeshKit.Hex("#2c4a63"));
+                Art.Barriers(k, -1, EN_Z + 1, MeshKit.Hex("#5f6d7a"), Art.Hazard);
             }
             else if (lvl.deco == "city")
             {
-                var dark = Mats.Lit(Pal.C("#120c26"));
-                var pink = Mats.Unlit(Pal.C("#ff5ef1")); var cyan = Mats.Unlit(Pal.C("#5ef6ff"));
+                var neon = new[] { MeshKit.Hex("#ff5ef1"), MeshKit.Hex("#5ef6ff"), MeshKit.Hex("#ffe45e") };
                 for (int i = 0; i < 12; i++)
-                {
-                    float w = Rf(2.5f, 5), h = Rf(6, 18), x = -20 + i * 3.6f + Rf(-1, 1), z = Rf(20, 30);
-                    Box(levelRoot, dark, new Vector3(x, 0, z), new Vector3(w, h, 3), true);
-                    for (int k = 0; k < 10; k++)
-                        Box(levelRoot, r.NextDouble() < .5 ? pink : cyan, new Vector3(x + Rf(-w / 2 + .3f, w / 2 - .3f), Rf(1, h - .5f), z - 1.52f), new Vector3(.35f, .35f, .02f));
-                }
-                Box(levelRoot, pink, new Vector3(0, .02f, EN_Z - 1.2f), new Vector3(4, .04f, .06f));
-                Box(levelRoot, cyan, new Vector3(0, .02f, MY_Z + 1.2f), new Vector3(4, .04f, .06f));
+                    Art.Tower(k, new Vector3(-20 + i * 3.6f + Rf(-1, 1), 0, Rf(20, 30)), Rf(2.5f, 4.5f), Rf(6, 18), MeshKit.Hex(i % 2 == 0 ? "#1d1438" : "#26184a"), neon, r);
+                k.Box(neon[0], new Vector3(0, .02f, EN_Z - 1.2f), new Vector3(4, .04f, .06f), default, 0, true);
+                k.Box(neon[1], new Vector3(0, .02f, MY_Z + 1.2f), new Vector3(4, .04f, .06f), default, 0, true);
+                Art.Barriers(k, -1, EN_Z + 1, MeshKit.Hex("#2a2140"), neon[0]);
             }
             else if (lvl.deco == "mountains")
             {
                 Sphere(levelRoot, Mats.Unlit(new Color(1, 1, 1, 1)), new Vector3(-10, 11, 40), 3f);
-                var far = Mats.Lit(Pal.C("#a9cbe6")); var near = Mats.Lit(Pal.C("#cfe3f3"));
                 for (int i = 0; i < 9; i++)
-                {
-                    var m = Box(levelRoot, i % 2 == 0 ? far : near, new Vector3(-24 + i * 6 + Rf(-1, 1), -2, Rf(26, 34)), Vector3.one * Rf(8, 13), false);
-                    m.localRotation = Quaternion.Euler(45, 45, 0) * Quaternion.Euler(0, Rf(-10, 10), 0);
-                }
+                    Art.Mountain(k, new Vector3(-26 + i * 6.5f + Rf(-1, 1), 0, Rf(28, 36)), Rf(5, 8), Rf(8, 15), MeshKit.Hex(i % 2 == 0 ? "#8fb8dc" : "#a9cbe6"), r);
+                for (int i = 0; i < 12; i++)
+                    Art.Pine(k, new Vector3(Rf(-14, 14), 0, Rf(14, 22)), Rf(1.6f, 3.2f));
+                for (int i = 0; i < 4; i++)
+                    k.At(new Vector3(Rf(-6, 6), 0, Rf(11.5f, 14)), Rf(0, 90)).Box(MeshKit.Hex("#c8ecff"), new Vector3(0, .3f, 0), new Vector3(.8f, .6f, .7f), default, .08f);
+                k.Reset();
+                Art.Barriers(k, -1, EN_Z + 1, MeshKit.Hex("#e8f4ff"), MeshKit.Hex("#4fb6ff"));
             }
-            // Low fences on both sides of the yard
-            var fence = Mats.Lit(lvl.ground * .7f);
-            Box(levelRoot, fence, new Vector3(-3.2f, 0, EN_Z / 2), new Vector3(.15f, .5f, EN_Z + 2), true);
-            Box(levelRoot, fence, new Vector3(3.2f, 0, EN_Z / 2), new Vector3(.15f, .5f, EN_Z + 2), true);
+            k.Spawn(levelRoot, "Decor");
         }
 
         static Transform Quad(Transform parent, Material m, Vector3 pos, Vector3 scale)
@@ -192,7 +199,7 @@ namespace Wall1v1
         {
             BuildLevel(duel.level);
             myWall?.Destroy(); enWall?.Destroy();
-            myWall = MakeWall("MyWall", MY_Z); enWall = MakeWall("BotWall", EN_Z);
+            myWall = MakeWall("MyWall", MY_Z, duel.me.style); enWall = MakeWall("BotWall", EN_Z, duel.bot.style);
             if (meAv != null) Destroy(meAv.gameObject);
             if (botAv != null) Destroy(botAv.gameObject);
             if (decoyAv != null) { Destroy(decoyAv.gameObject); decoyAv = null; }
@@ -216,21 +223,23 @@ namespace Wall1v1
             if (decoyAv != null) { Destroy(decoyAv.gameObject); decoyAv = null; }
             foreach (var t in itemViews.Values) if (t != null) Destroy(t.gameObject);
             itemViews.Clear();
-            if (myWall == null) { myWall = MakeWall("MyWall", MY_Z); enWall = MakeWall("BotWall", EN_Z); }
+            if (myWall == null)
+            {
+                var lvl = duel.level ?? GameData.LevelOf(Profile.P.level);
+                myWall = MakeWall("MyWall", MY_Z, GameData.Mats[Profile.P.eqWall].style); enWall = MakeWall("BotWall", EN_Z, lvl.style);
+            }
             RebuildWalls();
         }
 
-        WallObj MakeWall(string name, float z)
+        WallObj MakeWall(string name, float z, string style)
         {
             var w = new WallObj { front = WallPainter.NewTexture(), back = WallPainter.NewTexture() };
             w.root = new GameObject(name).transform; w.root.SetParent(world, false);
             float width = GameData.COLS * U, height = GameData.WH * U;
             Quad(w.root, Mats.Cutout(w.front), new Vector3(0, height / 2, z), new Vector3(width, height, 1));
             Quad(w.root, Mats.Cutout(w.back), new Vector3(0, height / 2, z + T), new Vector3(width, height, 1));
-            var cap = Mats.Lit(new Color(.25f, .25f, .28f));
-            Box(w.root, cap, new Vector3(0, height + .02f, z + T / 2), new Vector3(width + .04f, .04f, T + .04f));
-            Box(w.root, cap, new Vector3(-width / 2 - .02f, height / 2, z + T / 2), new Vector3(.04f, height, T + .04f));
-            Box(w.root, cap, new Vector3(width / 2 + .02f, height / 2, z + T / 2), new Vector3(.04f, height, T + .04f));
+            // Posts, coping and footing, with hazard stripes on the side the camera sees.
+            ModelSpawn.SpawnCached("frame_" + style, () => Art.WallFrame(width, height, T, style, true), w.root, "Frame", new Vector3(0, 0, z));
             return w;
         }
 
@@ -261,6 +270,7 @@ namespace Wall1v1
             var d = duel;
             if (d.me != null && meAv != null && d.phase != Phase.Home)
             {
+                meAv.SetWeapon(d.weapon);
                 meAv.Sync(d.me.x, ME_Z, d.me.crouch, d.me.walk, d.me.hurt, dt);
                 if (botAv != null) botAv.Sync(d.bot.x, BOT_Z, d.bot.crouch, d.bot.walk, d.bot.hurt, dt);
                 SyncItems(d.me, MY_ITEM_Z); SyncItems(d.bot, BOT_ITEM_Z);
@@ -305,36 +315,7 @@ namespace Wall1v1
         Transform MakeItem(Pickup it)
         {
             var root = new GameObject("Item_" + it.kind).transform; root.SetParent(world, false);
-            switch (it.kind)
-            {
-                case "cash":
-                    Box(root, Mats.Lit(Pal.C("#3fa866")), new Vector3(0, .03f, 0), new Vector3(.2f, .06f, .11f));
-                    Box(root, Mats.Lit(Pal.C("#bff2cf")), new Vector3(0, .062f, 0), new Vector3(.08f, .005f, .05f));
-                    break;
-                case "crate":
-                    Box(root, Mats.Lit(Pal.C("#8a6a3a")), new Vector3(0, .09f, 0), new Vector3(.2f, .18f, .2f));
-                    Box(root, Mats.Lit(Pal.C("#ffc83d")), new Vector3(0, .09f, 0), new Vector3(.06f, .185f, .205f));
-                    break;
-                case "capsule":
-                    var a = Sphere(root, Mats.Lit(Pal.C("#ff6b9a")), new Vector3(-.04f, .08f, 0), .09f);
-                    var b = Sphere(root, Mats.Lit(Pal.C("#f1f3f8")), new Vector3(.04f, .08f, 0), .09f);
-                    Box(root, Mats.Lit(Pal.C("#ff6b9a")), new Vector3(-.02f, .08f, 0), new Vector3(.05f, .09f, .09f));
-                    Box(root, Mats.Lit(Pal.C("#f1f3f8")), new Vector3(.02f, .08f, 0), new Vector3(.05f, .09f, .09f));
-                    break;
-                case "kit":
-                    Box(root, Mats.Lit(Pal.C("#f1f3f8")), new Vector3(0, .08f, 0), new Vector3(.2f, .15f, .1f));
-                    Box(root, Mats.Lit(Pal.C("#ff4b5c")), new Vector3(0, .08f, 0), new Vector3(.035f, .11f, .105f));
-                    Box(root, Mats.Lit(Pal.C("#ff4b5c")), new Vector3(0, .08f, 0), new Vector3(.11f, .035f, .105f));
-                    break;
-                case "barrel":
-                    var go = GameObject.CreatePrimitive(PrimitiveType.Cylinder);
-                    Destroy(go.GetComponent<Collider>());
-                    go.transform.SetParent(root, false); go.transform.localPosition = new Vector3(0, .14f, 0); go.transform.localScale = new Vector3(.16f, .14f, .16f);
-                    go.GetComponent<Renderer>().sharedMaterial = Mats.Lit(Pal.C("#c4381f"));
-                    Box(root, Mats.Lit(Pal.C("#ffd166")), new Vector3(0, .2f, 0), new Vector3(.165f, .025f, .165f));
-                    Box(root, Mats.Lit(Pal.C("#ffd166")), new Vector3(0, .08f, 0), new Vector3(.165f, .025f, .165f));
-                    break;
-            }
+            ModelSpawn.SpawnCached("pickup_" + it.kind, () => Art.Pickup(it.kind), root, "Model");
             if (it.kind != "barrel")
             {
                 var glow = Quad(root, Mats.Fade(new Color(it.col.r, it.col.g, it.col.b, .35f)), new Vector3(0, .005f, 0), new Vector3(.4f, .4f, 1));
@@ -400,6 +381,7 @@ namespace Wall1v1
         public void OnShot(ShotInfo s)
         {
             bool tgtMine = !s.byMe;
+            if (!s.byMe && botAv != null) botAv.SetWeapon(s.ammo.weapon);
             Vector3 from = GunPos(s.byMe);
             foreach (var p in s.pts)
             {

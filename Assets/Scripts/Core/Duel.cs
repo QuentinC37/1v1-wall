@@ -95,8 +95,9 @@ namespace Wall1v1
         public static Sil Silhouette(float x, bool crouch)
         {
             return crouch
-                ? new Sil { hx = x, hy = 2.05f, hr = .32f, bx0 = x - .42f, bx1 = x + .42f, by0 = 2.40f, by1 = 4 }
-                : new Sil { hx = x, hy = 1.00f, hr = .32f, bx0 = x - .36f, bx1 = x + .36f, by0 = 1.36f, by1 = 4 };
+                // Matches the soldier model (View/Art/SoldierRig.cs): small head, broad shoulders.
+                ? new Sil { hx = x, hy = 2.05f, hr = .25f, bx0 = x - .48f, bx1 = x + .48f, by0 = 2.16f, by1 = 4 }
+                : new Sil { hx = x, hy = 1.00f, hr = .25f, bx0 = x - .44f, bx1 = x + .44f, by0 = 1.24f, by1 = 4 };
         }
         public static string PointPart(Sil s, float x, float y)
         {
@@ -658,7 +659,8 @@ namespace Wall1v1
             if (res.dmg > 0) { tgt.hurt = 1; view.FloatText(!byMe, "−" + res.dmg, head ? new Color(1f, .82f, .4f) : new Color(1f, .42f, .37f), x, y - .3f); }
             if (res.absorbed) view.FloatText(!byMe, "Absorbé", Color.white, x, y - .3f);
             view.Shot(info);
-            view.Sfx(A.cls == AmmoClass.Explosive ? "boom" : A.cls == AmmoClass.Pellet ? "pellet" : "shot");
+            view.Sfx("shot_" + A.weapon);
+            view.Sfx(A.cls == AmmoClass.Explosive ? "boom" : "impact");
             if (res.dmg > 0) view.Sfx("hit");
             view.WallsChanged();
             return info;

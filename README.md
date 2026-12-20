@@ -32,7 +32,12 @@ Contrôles dans l'éditeur : flèches ou Q/D pour bouger, bas/haut pour s'accrou
 - `Assets/Scripts/View/` : l'affichage.
   - `Arena.cs` : l'arène 3D, les murs troués, les soldats, les effets, la caméra.
   - `GameUI.cs` : tous les écrans (accueil, équipement, boutique, vestiaire, duel, fin).
-  - `WallPainter.cs`, `AvatarView.cs`, `Sfx.cs` : textures des murs, soldats, sons.
+  - `Art/Models.cs` : tous les modèles 3D (soldats, armes, objets, murs, décors), construits par `Art/MeshKit.cs`.
+  - `WallPainter.cs`, `AvatarView.cs`, `Sfx.cs` : textures des murs, animation des soldats, sons.
 - `Assets/Scripts/Editor/ProjectSetup.cs` : la configuration automatique.
 
-Tout est construit par le code au lancement : pas de prefab ni de scène à monter à la main. Les graphismes (soldats en formes simples, sons synthétiques) sont provisoires, à remplacer par de vrais modèles 3D et sons.
+Tout est construit par le code au lancement : pas de prefab ni de scène à monter à la main.
+
+## Direction artistique
+
+Style « Béton pop » : cartoon, arrondi, très coloré, avec un orange signature. Tout est décrit (et illustré) dans [Docs/DIRECTION_ARTISTIQUE.md](Docs/DIRECTION_ARTISTIQUE.md), avec les licences.
