@@ -95,9 +95,9 @@ namespace Wall1v1
         public static Sil Silhouette(float x, bool crouch)
         {
             return crouch
-                // Matches the soldier model (View/Art/SoldierRig.cs): small head, broad shoulders.
-                ? new Sil { hx = x, hy = 2.05f, hr = .25f, bx0 = x - .48f, bx1 = x + .48f, by0 = 2.16f, by1 = 4 }
-                : new Sil { hx = x, hy = 1.00f, hr = .25f, bx0 = x - .44f, bx1 = x + .44f, by0 = 1.24f, by1 = 4 };
+                // Matches the animated soldier (View/Art/CharacterBody.cs, Quaternius models): big cartoon head.
+                ? new Sil { hx = x, hy = 2.17f, hr = .45f, bx0 = x - .5f, bx1 = x + .5f, by0 = 2.47f, by1 = 4 }
+                : new Sil { hx = x, hy = 1.37f, hr = .58f, bx0 = x - .5f, bx1 = x + .5f, by0 = 1.96f, by1 = 4 };
         }
         public static string PointPart(Sil s, float x, float y)
         {

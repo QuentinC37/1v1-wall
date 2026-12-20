@@ -14,6 +14,9 @@ namespace Wall1v1
 
         public static Vector3 Wall(float x, float y, float z) => new Vector3((x - GameData.COLS / 2f) * U, (GameData.WH - y) * U, z);
 
+        // Animated characters (Resources/Characters, Quaternius pack, CC0).
+        const string MyModel = "BlueSoldier_Male", BotModel = "Soldier_Male";
+
         public Duel duel;
         public Camera cam;
         Transform world, levelRoot;
@@ -203,8 +206,8 @@ namespace Wall1v1
             if (meAv != null) Destroy(meAv.gameObject);
             if (botAv != null) Destroy(botAv.gameObject);
             if (decoyAv != null) { Destroy(decoyAv.gameObject); decoyAv = null; }
-            meAv = AvatarView.Create(world, duel.me.suit, duel.me.gun, false);
-            botAv = AvatarView.Create(world, duel.bot.suit, duel.bot.gun, true);
+            meAv = AvatarView.Create(world, duel.me.suit, duel.me.gun, false, MyModel);
+            botAv = AvatarView.Create(world, duel.bot.suit, duel.bot.gun, true, BotModel);
             foreach (var t in itemViews.Values) if (t != null) Destroy(t.gameObject);
             itemViews.Clear();
             foreach (var p in parts) Destroy(p.t.gameObject);
@@ -219,7 +222,7 @@ namespace Wall1v1
         {
             if (meAv != null) Destroy(meAv.gameObject);
             if (botAv != null) { Destroy(botAv.gameObject); botAv = null; }
-            meAv = AvatarView.Create(world, suit, gun, true);
+            meAv = AvatarView.Create(world, suit, gun, true, MyModel);
             if (decoyAv != null) { Destroy(decoyAv.gameObject); decoyAv = null; }
             foreach (var t in itemViews.Values) if (t != null) Destroy(t.gameObject);
             itemViews.Clear();
@@ -271,12 +274,14 @@ namespace Wall1v1
             if (d.me != null && meAv != null && d.phase != Phase.Home)
             {
                 meAv.SetWeapon(d.weapon);
+                meAv.SetDead(d.phase == Phase.End && d.me.hp <= 0);
+                botAv?.SetDead(d.phase == Phase.End && d.bot.hp <= 0);
                 meAv.Sync(d.me.x, ME_Z, d.me.crouch, d.me.walk, d.me.hurt, dt);
                 if (botAv != null) botAv.Sync(d.bot.x, BOT_Z, d.bot.crouch, d.bot.walk, d.bot.hurt, dt);
                 SyncItems(d.me, MY_ITEM_Z); SyncItems(d.bot, BOT_ITEM_Z);
                 if (d.me.decoy != null)
                 {
-                    if (decoyAv == null) decoyAv = AvatarView.Create(world, GameData.DecoySuit, Color.gray, false);
+                    if (decoyAv == null) decoyAv = AvatarView.Create(world, GameData.DecoySuit, Color.gray, false, MyModel);
                     decoyAv.Sync(d.me.decoy.x, ME_Z + .05f, false, 0, 0, dt);
                 }
                 else if (decoyAv != null) { Destroy(decoyAv.gameObject); decoyAv = null; }
@@ -382,6 +387,7 @@ namespace Wall1v1
         {
             bool tgtMine = !s.byMe;
             if (!s.byMe && botAv != null) botAv.SetWeapon(s.ammo.weapon);
+            (s.byMe ? meAv : botAv)?.PlayShoot();
             Vector3 from = GunPos(s.byMe);
             foreach (var p in s.pts)
             {
