@@ -13,6 +13,8 @@ namespace Wall1v1
         class Canvas
         {
             public Color32[] px = new Color32[W * H];
+            // Start opaque: Blend keeps the alpha, and only holes clear it.
+            public Canvas() { for (int i = 0; i < px.Length; i++) px[i].a = 255; }
             int Idx(int x, int y) => (H - 1 - y) * W + x; // y measured from the top, like wall units
 
             public void Blend(int x, int y, Color c)
@@ -103,18 +105,19 @@ namespace Wall1v1
                     case "concrete": pal = () => Hs(40, 8, 52 + R(rng) * 10); break;
                     case "reinforced": pal = () => Hs(210, 6, 46 + R(rng) * 8); break;
                     case "neon": pal = () => Hs(255, 22, 16 + R(rng) * 7); break;
-                    default: pal = () => Hs(14 + R(rng) * 8, 48, 38 + R(rng) * 10); break; // brick
+                    default: pal = () => Hs(16 + R(rng) * 8, 62, 46 + R(rng) * 9); break; // brick: warm orange
                 }
-                c.Rect(0, 0, COLS, WH, style == "concrete" ? Hs(40, 6, 38) : style == "neon" ? Pal.C("#0c0a14") : Hs(18, 20, 22));
+                // mortar: light and warm for bricks, like a painted illustration
+                c.Rect(0, 0, COLS, WH, style == "concrete" ? Hs(40, 8, 40) : style == "neon" ? Pal.C("#0c0a14") : style == "reinforced" ? Hs(210, 6, 30) : Hs(32, 45, 72));
                 bool big = style == "concrete" || style == "reinforced";
-                float bw = big ? 1.4f : .875f, bh = big ? .7f : .4f;
+                float bw = big ? 1.4f : .7f, bh = big ? .7f : .3f, gap = big ? .025f : .035f;
                 for (int r = 0; r * bh < WH; r++)
                 {
                     float off = (r % 2 == 1) ? bw / 2 : 0;
                     for (int i = -1; i * bw < COLS + bw; i++)
                     {
-                        c.Rect(i * bw + off + .025f, r * bh + .025f, bw - .05f, bh - .05f, pal());
-                        c.Rect(i * bw + off + .025f, r * bh + .025f, bw - .05f, .05f, new Color(1, 1, 1, .05f));
+                        float bx = i * bw + off + gap, by = r * bh + gap, w = bw - gap * 2, h = bh - gap * 2;
+                        Brick(c, bx, by, w, h, pal(), rng, big);
                     }
                 }
                 if (style == "concrete" && !back)
@@ -138,6 +141,42 @@ namespace Wall1v1
             if (back) c.Rect(0, 0, COLS, WH, new Color(0, 0, 0, .18f));
             baseCache[key] = c.px;
             return c.px;
+        }
+
+        // One painted brick: rounded corners, light top edge, dark bottom edge, chips and speckles.
+        static void Brick(Canvas c, float x, float y, float w, float h, Color col, System.Random rng, bool big)
+        {
+            float rad = Mathf.Min(w, h) * .18f;
+            var hi = Color.Lerp(col, Color.white, .28f); var lo = Color.Lerp(col, Color.black, .3f);
+            int x0 = Mathf.FloorToInt(x * PPU), x1 = Mathf.CeilToInt((x + w) * PPU), y0 = Mathf.FloorToInt(y * PPU), y1 = Mathf.CeilToInt((y + h) * PPU);
+            float band = Mathf.Min(.06f, h * .2f);
+            for (int yy = y0; yy < y1; yy++)
+                for (int xx = x0; xx < x1; xx++)
+                {
+                    float px = (xx + .5f) / PPU, py = (yy + .5f) / PPU;
+                    // rounded corners
+                    float cx = Mathf.Clamp(px, x + rad, x + w - rad), cy = Mathf.Clamp(py, y + rad, y + h - rad);
+                    float dx = px - cx, dy = py - cy;
+                    if (dx * dx + dy * dy > rad * rad) continue;
+                    Color k = col;
+                    if (py - y < band) k = Color.Lerp(hi, col, (py - y) / band);
+                    else if (y + h - py < band) k = Color.Lerp(lo, col, (y + h - py) / band);
+                    if (px - x < band * .6f) k = Color.Lerp(k, hi, .35f * (1 - (px - x) / (band * .6f)));
+                    c.Blend(xx, yy, k);
+                }
+            // painted strokes and speckles
+            int n = big ? 6 : 3;
+            for (int i = 0; i < n; i++)
+            {
+                float sx = x + R(rng) * w, sy = y + h * (.3f + R(rng) * .5f);
+                c.Line(sx, sy, sx + w * (.1f + R(rng) * .2f), sy, .018f, new Color(lo.r, lo.g, lo.b, .25f));
+            }
+            for (int i = 0; i < n + 2; i++) c.Disc(x + R(rng) * w, y + R(rng) * h, .012f + R(rng) * .012f, new Color(hi.r, hi.g, hi.b, .5f));
+            if (R(rng) < .18f) // chipped corner
+            {
+                float ex = R(rng) < .5f ? x + .04f : x + w - .04f, ey = R(rng) < .5f ? y + .03f : y + h - .03f;
+                c.Disc(ex, ey, .05f, new Color(lo.r, lo.g, lo.b, .55f));
+            }
         }
 
         static void PaintDecor(Canvas c, string decor, bool back)
@@ -187,8 +226,22 @@ namespace Wall1v1
             foreach (var h in holes)
             {
                 var hr = Rng(h.seed);
-                c.Disc(h.x, h.y, h.r * 2.6f, ice ? new Color(1, 1, 1, .7f) : new Color(.06f, .04f, .02f, .75f), 1f);
-                var crack = ice ? new Color(1, 1, 1, .85f) : new Color(.08f, .05f, .03f, .7f);
+                c.Disc(h.x, h.y, h.r * 2.6f, ice ? new Color(1, 1, 1, .7f) : new Color(.06f, .04f, .02f, .35f), 1f);
+                // broken material around the hole (lighter, like the inside of the brick), with jagged chunks
+                Color inner = ice ? new Color(.9f, .97f, 1, 1) : style == "metal" ? new Color(.85f, .55f, .35f, 1)
+                    : style == "neon" ? new Color(.35f, .25f, .45f, 1) : style == "brick" ? new Color(.93f, .68f, .45f, 1) : new Color(.78f, .74f, .68f, 1);
+                if (back) inner = Color.Lerp(inner, Color.black, .25f);
+                bool blocky = style == "brick" || style == "concrete" || style == "reinforced" || style == "neon";
+                for (int i = 0; i < 10; i++)
+                {
+                    float a = R(hr) * Mathf.PI * 2, d = h.r * (1.05f + R(hr) * .4f), sz = h.r * (.25f + R(hr) * .3f);
+                    float px = h.x + Mathf.Cos(a) * d, py = h.y + Mathf.Sin(a) * d;
+                    if (blocky) c.Rect(px - sz, py - sz * .6f, sz * 2, sz * 1.2f, inner); // broken brick steps
+                    else c.Disc(px, py, sz, inner);
+                }
+                c.Disc(h.x, h.y, h.r * 1.22f, inner);
+                c.Disc(h.x, h.y, h.r * 1.08f, Color.Lerp(inner, Color.black, .45f));            // depth shading on the rim
+                var crack = ice ? new Color(1, 1, 1, .85f) : new Color(.08f, .05f, .03f, .45f);
                 int n = 3 + (int)(R(hr) * (ice ? 6 : 4));
                 for (int i = 0; i < n; i++)
                 {
@@ -200,7 +253,7 @@ namespace Wall1v1
                 if (style == "metal") c.Disc(h.x, h.y, h.r * 1.15f, new Color(1, .78f, .59f, .5f));
                 // jagged cut-out
                 var radii = new float[12];
-                for (int i = 0; i < 12; i++) radii[i] = h.r * (.85f + R(hr) * .3f);
+                for (int i = 0; i < 12; i++) radii[i] = h.r * (.75f + R(hr) * .5f);
                 int x0 = Mathf.FloorToInt((h.x - h.r * 1.2f) * PPU), x1 = Mathf.CeilToInt((h.x + h.r * 1.2f) * PPU);
                 int y0 = Mathf.FloorToInt((h.y - h.r * 1.2f) * PPU), y1 = Mathf.CeilToInt((h.y + h.r * 1.2f) * PPU);
                 for (int yy = y0; yy <= y1; yy++)

@@ -30,6 +30,7 @@ namespace Wall1v1
                 cgo.AddComponent<AudioListener>();
             }
             cam.nearClipPlane = .05f; cam.farClipPlane = 150;
+            Look.Apply(cam);
             foreach (var l in FindObjectsByType<Light>(FindObjectsSortMode.None)) if (l.type == LightType.Directional) l.gameObject.SetActive(false);
 
             var duel = new Duel();

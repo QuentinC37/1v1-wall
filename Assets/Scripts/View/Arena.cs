@@ -85,7 +85,7 @@ namespace Wall1v1
             levelRoot = new GameObject("Level").transform; levelRoot.SetParent(world, false);
             cam.clearFlags = CameraClearFlags.SolidColor; cam.backgroundColor = lvl.skyBottom;
             RenderSettings.ambientMode = UnityEngine.Rendering.AmbientMode.Trilight;
-            RenderSettings.ambientSkyColor = Color.Lerp(lvl.skyBottom, Color.white, .35f);
+            RenderSettings.ambientSkyColor = Color.Lerp(lvl.skyBottom, Color.white, .5f);
             RenderSettings.ambientEquatorColor = Color.Lerp(lvl.skyBottom, lvl.ground, .5f);
             RenderSettings.ambientGroundColor = lvl.ground * .6f;
             RenderSettings.fog = true; RenderSettings.fogMode = FogMode.Linear; RenderSettings.fogColor = lvl.skyBottom;
