@@ -17,10 +17,11 @@ Ce qui rend le style reconnaissable :
 
 ![Soldats](apercus/soldats.png)
 
-- **Proportions héroïques** (demandées par Quentin à partir de références) : environ 7 têtes de haut, petite tête, épaules larges, taille fine, bras musclés, jambes longues, gros gants et grosses bottes. Le soldat a des genoux et des coudes : il tient son arme à deux mains et s'accroupit un genou à terre.
-- Tenue propre au jeu : casque rond avec lunettes relevées (elles brillent sur la tenue Néon), gilet tactique sans manches, brassard orange, poches cargo, petit sac radio dans le dos. Vrai visage avec yeux, sourcils et demi-sourire.
-- **Contrainte de jeu** : les zones touchables des règles (`Geo.Silhouette`) suivent le modèle : tête de 12,5 cm de rayon (centre à 1,50 m debout, 1,025 m accroupi), buste de 44 cm de large debout et 48 cm accroupi. Ce qu'on voit par un trou est donc ce qu'on peut toucher. Si on change le corps (`Art/Models.cs`, `Art/SoldierRig.cs`), il faut changer ces chiffres en même temps.
-- Les couleurs viennent des tenues du vestiaire (`GameData.Suits`), donc toutes les tenues existantes marchent sans rien changer.
+- **Personnages animés Quaternius** (choix de Quentin, 20/12/2026) : style « chibi », grosse tête, environ 3 têtes de haut, avec de vraies animations (repos, course, tir, coup reçu, mort, victoire). Fichiers : `Assets/Resources/Characters/BlueSoldier_Male.fbx` (moi) et `Soldier_Male.fbx` (le bot).
+- Les couleurs viennent des tenues du vestiaire (`GameData.Suits`) : le code repeint les matériaux du modèle par leur nom (peau, tenue, casque, yeux). Sur la tenue Néon, les yeux brillent.
+- Accroupi = le mouvement « ramasser » figé au plus bas ; le soldat recule un peu pour que sa tête reste derrière le mur.
+- **Contrainte de jeu** : les zones touchables (`Geo.Silhouette`) sont mesurées sur ces modèles (1 unité du modèle = 0,5 m = 1 unité de mur). Debout : tête de 0,58 unité de rayon centrée à 1,37 unité sous le haut du mur. Accroupi : tête de 0,45 à 2,17. Corps de ±0,5. La grosse tête rend les tirs à la tête plus faciles qu'avant.
+- Si les fichiers des personnages manquent, le jeu reprend le soldat fait par code (`Art/Models.cs`, `Art/SoldierRig.cs`).
 
 ## Les armes et les objets
 
@@ -68,8 +69,9 @@ Style « cartoon punchy » : attaques sèches, basses rondes, petite réverbéra
 
 | Élément | Origine | Licence |
 |---|---|---|
-| Modèles 3D (soldats, armes, objets, murs, décors) | créés pour 1V1 WALL, générés par le code de ce dépôt | propriété du projet |
+| Personnages animés (`Assets/Resources/Characters/`) | [Ultimate Animated Character Pack](https://quaternius.com) par Quaternius, version de nov. 2019 | CC0 1.0 (domaine public), voir `Docs/LICENCE-Quaternius.txt` |
+| Modèles 3D (armes, objets, murs, décors, soldat de secours) | créés pour 1V1 WALL, générés par le code de ce dépôt | propriété du projet |
 | Sons | créés pour 1V1 WALL, synthétisés par le code de ce dépôt | propriété du projet |
 | Textures des murs | `WallPainter.cs`, code de ce dépôt | propriété du projet |
 
-Aucun fichier tiers n'est utilisé pour l'instant. Si on ajoute un jour des assets libres (par exemple des sons enregistrés CC0 de Kenney), il faut noter ici pour chacun : le nom du pack, l'adresse d'où il vient, l'auteur et la licence.
+Pour chaque asset tiers ajouté, noter ici le nom du pack, d'où il vient, l'auteur et la licence.
